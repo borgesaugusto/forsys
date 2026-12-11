@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 import itertools as iter
-from collections import Counter
 from typing import Tuple
 from warnings import warn
 import scipy.spatial as spspatial
@@ -396,41 +395,27 @@ class Skeleton:
         return list(intersection)
 
     def triangles_in_the_middle(self) -> None:
-        # triangles in the middle
-        inner_edge_triangles = []
-        num_elements = len(self.all_big_edges)
-        first_part = [(e[0], e[-1]) for e in self.all_big_edges]
-        last_part = [(e[-1], e[0]) for e in self.all_big_edges]
-        first_last = first_part + last_part
-        inner_edge_triangles = [k for k, v in Counter(first_last).items() if v > 1]
+        """
+        Remove small triangles: when two big edges join the same two vertices, one directly
+        and the other through a single vertex in the middle, that middle vertex is removed.
+        """
+        big_edges_by_ends = {}
+        for big_edge in self.all_big_edges:
+            ends = tuple(sorted((big_edge[0], big_edge[-1])))
+            big_edges_by_ends.setdefault(ends, []).append(big_edge)
 
-        visited = []
-        for index in range(len(inner_edge_triangles) - 1):
-            if (inner_edge_triangles[index] in visited or
-                inner_edge_triangles[index][::-1] in visited):
+        for big_edges in big_edges_by_ends.values():
+            if not any(len(big_edge) == 2 for big_edge in big_edges):
                 continue
-
-            edge_0_index = first_last.index(inner_edge_triangles[index]) % num_elements
-            edge_1_index = first_last.index(inner_edge_triangles[(index + 1)]) % num_elements
-            edge_0 = self.all_big_edges[edge_0_index]
-            if len(edge_0) > 3:
-                continue
-            edge_1 = self.all_big_edges[edge_1_index]
-            vertex_id_to_delete = list(set(edge_0).symmetric_difference(set(edge_1)))[0]
-            # vertex_id_to_delete = np.intersect1d(edge_0, edge_1)[0]
-
-            its_cells = self.vertices[vertex_id_to_delete].ownCells
-            for cell_id in its_cells:
-                self.cells[cell_id].replace_vertex(self.vertices[vertex_id_to_delete],
-                                                   self.vertices[edge_0[0]])
-
-            its_edges = list(self.vertices[vertex_id_to_delete].ownEdges)
-            for edge_id in its_edges:
-                del self.edges[edge_id]
-
-            del self.vertices[vertex_id_to_delete]
-            # visited.append(inner_edge_triangles[index])
-    #     print(f"Deleted {len(visited)} triangles in the middle of the system")
+            for big_edge in big_edges:
+                if len(big_edge) != 3:
+                    continue
+                middle_vertex = self.vertices[big_edge[1]]
+                for cell_id in middle_vertex.ownCells:
+                    self.cells[cell_id].replace_vertex(middle_vertex, self.vertices[big_edge[0]])
+                for edge_id in list(middle_vertex.ownEdges):
+                    del self.edges[edge_id]
+                del self.vertices[middle_vertex.id]
 
     def remove_artifacts(self) -> None:
         # get artifacts from the contour and apply T3 transitions to them

@@ -356,25 +356,29 @@ def angle_between_two_vectors(a, b):
 
 # def replace_short_edges(vertices_to_join, vertices, edges, cells):
 def join_two_vertices(vertices_to_join, vertices, edges, cells, mapper={}):
-    """ Join the two-vertex edges"""
-    try:
-        v0 = vertices[vertices_to_join[0]]
-    except KeyError:
-        v0 = vertices[mapper[vertices_to_join[0]]]
-    try:
-        v1 = vertices[vertices_to_join[1]]
-    except KeyError:
-        v1 = vertices[mapper[vertices_to_join[1]]]
-    
+    """ Join the two-vertex edges.
+    mapper gives, for each vertex removed by an earlier join, the vertex that replaced it."""
+    # look in the mapper first: the id of a removed vertex can be reused by a new vertex
+    v0 = vertices[mapper.get(vertices_to_join[0], vertices_to_join[0])]
+    v1 = vertices[mapper.get(vertices_to_join[1], vertices_to_join[1])]
+    if v0.id == v1.id:
+        # already joined by earlier joins (last side of a triangle?)
+        return vertices, edges, cells, mapper
+
     x_cm = abs(v0.x + v1.x) / 2
     y_cm = abs(v0.y + v1.y) / 2
 
-    # find the common edge
-    common_edge = list(set(v0.ownEdges) & set(v1.ownEdges))[0]
+    # There can be more than one edge between the two vertices
+    common_edges = set(v0.ownEdges) & set(v1.ownEdges)
+    if len(common_edges) == 0:
+        raise SegmentationArtifactException()
 
-    new_id = get_unused_id(vertices)        
+    new_id = get_unused_id(vertices)
     new_vertex = fvertex.Vertex(new_id, x_cm, y_cm)
     vertices[new_id] = new_vertex
+    for removed_id, replaced_by in mapper.items():
+        if replaced_by in (v0.id, v1.id):
+            mapper[removed_id] = new_id
     mapper[vertices_to_join[0]] = new_id
     mapper[vertices_to_join[1]] = new_id
     # replace vertex in the cells
@@ -384,8 +388,9 @@ def join_two_vertices(vertices_to_join, vertices, edges, cells, mapper={}):
         cells[cid].replace_vertex(vertices[v0.id], new_vertex)
     for cid in list_of_cells_1:
         cells[cid].replace_vertex(vertices[v1.id], new_vertex)
-    # destroy edge
-    del edges[common_edge]
+    # destroy the edges between the two vertices
+    for edge_id in common_edges:
+        del edges[edge_id]
     # replace vertex in the edges
     list_of_edges_0 = [eid for eid in v0.ownEdges]
     list_of_edges_1 = [eid for eid in v1.ownEdges]
