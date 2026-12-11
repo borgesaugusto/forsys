@@ -54,3 +54,25 @@ def test_wrong_format():
     with pytest.raises(ValueError):
         fs.skeleton.Skeleton(filename,
                              minimum_distance=0)
+
+
+def test_triangles_in_the_middle():
+    # test post refactor of the triangle detection.
+    # two small triangles: in each, one big edge joins its two ends directly and
+    # another passes through a single middle vertex, which must be removed
+    coordinates = {0: (0, 0), 1: (2, 0), 2: (1, 1), 3: (10, 0), 4: (12, 0), 5: (11, 1)}
+    vertices = {vid: fs.vertex.Vertex(vid, x, y) for vid, (x, y) in coordinates.items()}
+    edges = {}
+    for vid_1, vid_2 in [(0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (5, 3)]:
+        edges[len(edges)] = fs.edge.SmallEdge(len(edges), vertices[vid_1], vertices[vid_2])
+    cells = {0: fs.cell.Cell(0, [vertices[0], vertices[1], vertices[2]]),
+             1: fs.cell.Cell(1, [vertices[3], vertices[4], vertices[5]])}
+
+    # Create the skeleton directly from the values...
+    skeleton = fs.skeleton.Skeleton.__new__(fs.skeleton.Skeleton)
+    skeleton.vertices, skeleton.edges, skeleton.cells = vertices, edges, cells
+    skeleton.all_big_edges = [[0, 1], [1, 2, 0], [3, 4], [4, 5, 3]]
+    skeleton.triangles_in_the_middle()
+
+    assert set(skeleton.vertices) == {0, 1, 3, 4}
+    assert {tuple(edge.get_vertices_id()) for edge in skeleton.edges.values()} == {(0, 1), (3, 4)}
