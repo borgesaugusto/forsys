@@ -6,7 +6,7 @@ Installing ForSys package
 =========================
 
 We recommend using Conda to create a virtual environment for ForSys. This will help you manage dependencies. 
-For instance, using `Miniconda <https://www.anaconda.com/docs/getting-started/miniconda/main>`_ you can create a new environment with Python 3.8 or higher:
+For instance, using `Miniconda <https://www.anaconda.com/docs/getting-started/miniconda/main>`_ you can create a new environment with Python 3.10 or 3.11:
 
 .. code-block:: bash
 
@@ -63,4 +63,4 @@ Installing from source
 
 Requirements
 ------------
-- Python 3.8 or higher
+- Python 3.10 or 3.11

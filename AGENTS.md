@@ -7,7 +7,7 @@
 
 ## 1. Environment Setup
 Agents must ensure the following Python environment is prepared:
-* **Python Version:** 3.8 or later (v3.11 recommended).
+* **Python Version:** 3.10 or 3.11 (v3.11 recommended).
 * **Installation:** `pip install forsys`.
 * **Environment Manager:** Recommended use of Anaconda/Miniconda to manage the `forsys_env`.
 
